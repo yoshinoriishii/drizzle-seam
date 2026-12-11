@@ -6,9 +6,6 @@ updates:
       interval: monthly
       time: "09:00"
       timezone: Asia/Tokyo
-    # Skip brand-new releases; security updates are not delayed.
-    cooldown:
-      default-days: 7
     open-pull-requests-limit: 5
     # This is a library: leave caret ranges alone while the new version still
     # satisfies them (consumers resolve it themselves); only the lockfile moves.
