@@ -1,0 +1,60 @@
+{
+  "name": "drizzle-seam",
+  "version": "0.1.1",
+  "description": "Stitch independent test scenarios together with verifiable state contracts.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Yoshinori Ishii",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yoshinoriishii/drizzle-seam.git"
+  },
+  "homepage": "https://github.com/yoshinoriishii/drizzle-seam#readme",
+  "bugs": {
+    "url": "https://github.com/yoshinoriishii/drizzle-seam/issues"
+  },
+  "keywords": [
+    "drizzle",
+    "drizzle-orm",
+    "mysql",
+    "testing",
+    "fixtures",
+    "e2e",
+    "state-verification"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "drizzle-orm": ">=0.44.0 <1",
+    "mysql2": "^3.0.0"
+  },
+  "dependencies": {
+    "remeda": "^2.33.7"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "drizzle-orm": "^0.44.7",
+    "mysql2": "^3.16.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.8"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

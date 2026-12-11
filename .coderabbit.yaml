@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_title_keywords: ["WIP"]
+    # release-please PRs only bump versions and the changelog.
+    ignore_usernames: ["github-actions[bot]"]
+  path_filters:
+    - "!dist/**"
+    - "!pnpm-lock.yaml"
+    - "!CHANGELOG.md"
+  path_instructions:
+    - path: "src/**/*.ts"
+      instructions: |
+        drizzle-seam is a published library. Prioritize:
+        - Public API stability: everything consumers import comes from `src/index.ts`.
+          Flag new or changed exports, and changes to exported types, as API changes
+          that need README updates and a conventional-commit type (`feat`, `fix`,
+          or `!` for breaking).
+        - Type-level guarantees of the builders (`builders.ts`, `types.ts`): unknown
+          tables/columns/refs, value-type mismatches and duplicate state names must
+          stay compile errors; valid manifests must not need casts.
+        - Runtime/type parity: runtime validation (`merge.ts`) should reject what the
+          types reject when types are erased.
+        - Definitions are immutable; observations flow forward beside them
+          (see DESIGN.md).
+    - path: "src/__tests__/**"
+      instructions: |
+        Type-only conformance cases live in `if (false) { ... }` blocks with
+        `@ts-expect-error`. Each directive must fail for the reason its comment
+        states, not an incidental one. Integration tests skip when their emulator or
+        `SEAM_TEST_*` endpoint is unavailable; do not make them hard-fail.
+    - path: ".github/workflows/**"
+      instructions: |
+        Keep least-privilege `permissions` per job and actions pinned to full commit
+        SHAs. `release-please.yml` is bound to npm Trusted Publishing by filename;
+        flag renames.
+    - path: "{README.md,DESIGN.md}"
+      instructions: |
+        Check that code examples match the current public API (`defineManifest`,
+        `extendManifest`, `.state()`, no `.done()`).
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns: ["DESIGN.md"]
+
+chat:
+  auto_reply: true
