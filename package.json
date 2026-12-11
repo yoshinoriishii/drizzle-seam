@@ -52,7 +52,7 @@
     "drizzle-orm": "^0.45.2",
     "mysql2": "^3.16.1",
     "typescript": "7.0.2",
-    "vitest": "4.1.8"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22"
