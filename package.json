@@ -41,7 +41,7 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "drizzle-orm": ">=0.44.0 <1",
+    "drizzle-orm": ">=0.45.2 <1",
     "mysql2": "^3.0.0"
   },
   "dependencies": {
@@ -50,7 +50,7 @@
   "devDependencies": {
     "@types/node": "^25.5.0",
     "drizzle-orm": "^0.45.2",
-    "mysql2": "^3.16.1",
+    "mysql2": "^3.26.6",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
