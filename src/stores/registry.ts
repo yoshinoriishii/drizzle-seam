@@ -19,11 +19,20 @@ import type { ManifestEntry, ExpectedRow } from "../types.js"
 import type { VerificationFailure } from "../failure.js"
 
 export interface VerificationOptions {
-  /** Runtime window for app-managed timestamps (`rule.timestamp(...)` markers). */
-  testWindow: {
-    startedAt: Date
-    endedAt: Date
-  }
+  /**
+   * When the step under verification ran. Required only by expectations that
+   * locate or judge values by time: `rule.timestamp(...)` cells the verified
+   * state declares itself, and test-window stores (`verificationScope:
+   * "test-window"`, e.g. MailPit). Verification throws if one of those needs it
+   * and it is missing. Inherited timestamps compare against observed values and
+   * do not need it. Custom stores that use it must handle its absence.
+   */
+  testWindow?: TestWindow
+}
+
+export interface TestWindow {
+  startedAt: Date
+  endedAt: Date
 }
 
 /**

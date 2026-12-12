@@ -59,8 +59,8 @@ export type ValueRuleKind = ValueRuleMarker["kind"]
 export interface MembershipCtx {
   /** Cell path, used in timestamp parse errors. */
   readonly path: string
-  /** Runtime window for app-managed timestamps. */
-  readonly testWindow: { startedAt: Date; endedAt: Date }
+  /** Runtime window for app-managed timestamps; required by `rule.timestamp()` only. */
+  readonly testWindow?: { startedAt: Date; endedAt: Date }
 }
 
 interface ValueRuleSemantics<M extends ValueRuleMarker = ValueRuleMarker> {
@@ -200,6 +200,12 @@ function timestampMembership(
   actual: unknown,
   ctx: MembershipCtx,
 ): string | undefined {
+  // A missing window is a configuration error, not a state difference.
+  if (!ctx.testWindow) {
+    throw new Error(
+      `[seam] ${ctx.path}: rule.timestamp() needs a test window; pass options.testWindow to verifyManifest`,
+    )
+  }
   if (actual === null || actual === undefined) {
     return `expected timestamp during test window, got ${formatValue(actual)}`
   }

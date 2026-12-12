@@ -97,7 +97,8 @@ Known fidelity gaps (inherent, documented rather than solved):
 
 `rule.timestamp()` denotes "written during the step under verification". Each verified
 step's window should open where the previous verification ended (the caller
-threads `testWindow` across steps), so a value written by an earlier step
+threads `testWindow` across steps; it is optional when nothing in the
+verified state judges time), so a value written by an earlier step
 cannot satisfy a later step's window — a guardrail that also lets stores
 with window-scoped identity (Mailpit's exactly-one-message rule) stay
 strict without forcing authors to make every message globally unique across

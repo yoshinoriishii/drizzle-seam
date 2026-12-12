@@ -373,7 +373,7 @@ function messageCreatedAt(message: MailpitListMessage): Date | undefined {
 function inTestWindow(
   message: MailpitListMessage,
   row: ExpectedRow,
-  options: VerificationOptions,
+  options: Required<VerificationOptions>,
 ): boolean {
   const createdAt = messageCreatedAt(message)
   if (!createdAt) return false
@@ -537,6 +537,12 @@ async function mailpitVerify(
   rows: ReadonlyArray<ExpectedRow>,
   options: VerificationOptions,
 ): Promise<StoreVerificationResult> {
+  const { testWindow } = options
+  if (!testWindow) {
+    throw new Error(
+      `[mailpit] ${address}: messages are located by the test window; pass options.testWindow to verifyManifest`,
+    )
+  }
   const failures: VerificationFailure[] = []
   let verified = 0
   const list = await fetchMessageList(cfg)
@@ -544,7 +550,7 @@ async function mailpitVerify(
   for (const row of rows) {
     verified += 1
     const label = rowLabel(address, row)
-    const candidates = list.filter((message) => inTestWindow(message, row, options))
+    const candidates = list.filter((message) => inTestWindow(message, row, { testWindow }))
     const matches: MailpitMessage[] = []
     const evaluations: Array<{ summary: string; failures: VerificationFailure[] }> = []
 
