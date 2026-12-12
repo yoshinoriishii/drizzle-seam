@@ -93,6 +93,31 @@ describe("optional testWindow", () => {
     )
   })
 
+  test("is required by a declared rule.timestamp() even when the live row is missing", async () => {
+    mocks.execute.mockImplementation(async () => [[], []])
+    const manifest = defineManifest((m) =>
+      m.dbTable("row", "primary", "tw_rows", { id: 1, status: 2, stamped_at: rule.timestamp() }),
+    )
+
+    await expect(verifyManifest(manifest, [], {})).rejects.toThrow(
+      /tw_rows\[row\]\.stamped_at: rule\.timestamp\(\) needs a test window/,
+    )
+    expect(mocks.execute).not.toHaveBeenCalled()
+  })
+
+  test("is required by a test-window store before any lookup", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const manifest = defineManifest((m) =>
+      m.resource("notice", "mailpit", "messages", { to: "a@example.test" }),
+    )
+
+    await expect(verifyManifest(manifest, [], {})).rejects.toThrow(
+      /\[seam\] mailpit:messages\[notice\]: the mailpit store locates resources by the test window/,
+    )
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
   test("is not needed for an inherited timestamp, which compares against the observation", async () => {
     liveRow({ status: 2, stamped_at: STAMPED_AT })
     const base = defineManifest((m) =>

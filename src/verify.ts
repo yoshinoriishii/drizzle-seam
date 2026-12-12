@@ -27,6 +27,7 @@ import {
   type DeferredRefMarker,
   type Expectation,
   type ExpectedRow,
+  type ManifestCell,
   type RefMarker,
 } from "./types.js"
 import { prepareEntriesForVerification } from "./normalize.js"
@@ -42,7 +43,12 @@ import {
   dbVerifyDeferredColumns,
   type DbScopedExpectedRow,
 } from "./stores/db-store.js"
-import { collectManifestRefKeys, mapManifestCell, type ManifestCellPath } from "./cell-walk.js"
+import {
+  collectManifestRefKeys,
+  mapManifestCell,
+  visitManifestCell,
+  type ManifestCellPath,
+} from "./cell-walk.js"
 import {
   dbEntryIdentity,
   isConcretePk,
@@ -126,6 +132,41 @@ function isRefMarker(value: unknown): value is RefMarker {
     isManifestMarker(value as ManifestMarker) &&
     (value as ManifestMarker).kind === "ref"
   )
+}
+
+/**
+ * A missing test window is a configuration error, so it is checked on the
+ * normalized expectation before any lookup: the outcome must not depend on
+ * whether the live row exists. Inherited timestamps are already collapsed to
+ * their observed values here and do not count.
+ */
+function assertTestWindowIfNeeded(
+  label: string,
+  storeKind: string,
+  row: ExpectedRow,
+  options: VerificationOptions,
+): void {
+  if (options.testWindow) return
+  if (getStore(storeKind).verificationScope === "test-window") {
+    throw new Error(
+      `[seam] ${label}: the ${storeKind} store locates resources by the test window; pass options.testWindow to verifyManifest`,
+    )
+  }
+  for (const [column, cell] of Object.entries(row.columns)) {
+    visitManifestCell(cell as ManifestCell, (child, path) => {
+      if (
+        child !== null &&
+        typeof child === "object" &&
+        !Array.isArray(child) &&
+        isManifestMarker(child as ManifestMarker) &&
+        (child as ManifestMarker).kind === "generated_timestamp"
+      ) {
+        throw new Error(
+          `[seam] ${[`${label}.${column}`, ...path].join(".")}: rule.timestamp() needs a test window; pass options.testWindow to verifyManifest`,
+        )
+      }
+    })
+  }
 }
 
 function isDeferredRefMarker(value: unknown): value is DeferredRefMarker {
@@ -357,6 +398,8 @@ export async function verifyExpectation(
     if (!Array.isArray(rows)) continue
 
     const { store: storeKind, address } = parseGroupKey(groupKey)
+    for (const row of rows)
+      assertTestWindowIfNeeded(`${groupKey}[${row.key}]`, storeKind, row, options)
     const store = getStore(storeKind)
     const result = await store.verify(address, rows, options)
     failures.push(...result.failures)
@@ -441,6 +484,7 @@ export async function verifyManifest(
 
     // --- locate + membership: non-DB stores own both via verify. ----
     const storeKind = entryStoreKind(entry)
+    assertTestWindowIfNeeded(`${resolved.address}[${entry.key}]`, storeKind, resolved.row, options)
     if (storeKind !== DB_STORE_KIND) {
       if (resolved.hasUnboundStoreAssigned) {
         failures.push(
