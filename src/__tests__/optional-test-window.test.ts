@@ -159,6 +159,24 @@ describe("optional testWindow", () => {
     )
   })
 
+  test("is required before reference resolution, even when a referenced parent is missing", async () => {
+    mocks.execute.mockImplementation(async () => [[], []])
+    const manifest = defineManifest((m) =>
+      m
+        .dbTable("parent", "primary", "tw_parents", { id: rule.autoIncrement() })
+        .dbTable("child", "primary", "tw_children", ({ ref }) => ({
+          id: rule.autoIncrement(),
+          parent_id: ref("parent", "id"),
+          stamped_at: rule.timestamp(),
+        })),
+    )
+
+    await expect(verifyManifest(manifest, [], {})).rejects.toThrow(
+      /tw_children\[child\]\.stamped_at: rule\.timestamp\(\) needs a test window/,
+    )
+    expect(mocks.execute).not.toHaveBeenCalled()
+  })
+
   test("is required by a test-window store before any lookup", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch")
     const manifest = defineManifest((m) =>

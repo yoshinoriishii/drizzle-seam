@@ -135,15 +135,15 @@ function isRefMarker(value: unknown): value is RefMarker {
 }
 
 /**
- * A missing test window is a configuration error, so it is checked on the
- * normalized expectation before any lookup: the outcome must not depend on
- * whether the live row exists. Inherited timestamps are already collapsed to
- * their observed values here and do not count.
+ * A missing test window is a configuration error. It is checked before any
+ * reference resolution or lookup, so the outcome never depends on live state.
+ * Callers pass cells after inheritance refinement: inherited timestamps are
+ * already collapsed to their observed values and do not count.
  */
 function assertTestWindowIfNeeded(
   label: string,
   storeKind: string,
-  row: ExpectedRow,
+  columns: Record<string, unknown>,
   options: VerificationOptions,
 ): void {
   if (options.testWindow) return
@@ -152,7 +152,7 @@ function assertTestWindowIfNeeded(
       `[seam] ${label}: the ${storeKind} store locates resources by the test window; pass options.testWindow to verifyManifest`,
     )
   }
-  for (const [column, cell] of Object.entries(row.columns)) {
+  for (const [column, cell] of Object.entries(columns)) {
     visitManifestCell(cell as ManifestCell, (child, path) => {
       if (
         child !== null &&
@@ -399,7 +399,7 @@ export async function verifyExpectation(
 
     const { store: storeKind, address } = parseGroupKey(groupKey)
     for (const row of rows)
-      assertTestWindowIfNeeded(`${groupKey}[${row.key}]`, storeKind, row, options)
+      assertTestWindowIfNeeded(`${groupKey}[${row.key}]`, storeKind, row.columns, options)
     const store = getStore(storeKind)
     const result = await store.verify(address, rows, options)
     failures.push(...result.failures)
@@ -454,6 +454,22 @@ export async function verifyManifest(
     })
   }
 
+  // Before any resolution or lookup: refinement alone decides which timestamp
+  // rules survive. An entry's observations do not change until it is verified,
+  // so this matches what the loop below would see.
+  for (const entry of entriesToVerify) {
+    const refined: Record<string, unknown> = {}
+    for (const [column, value] of Object.entries(entry.columns)) {
+      refined[column] = refineCell(definition, observations, entry.key, column, value)
+    }
+    assertTestWindowIfNeeded(
+      `${entryGroupKey(entry)}[${entry.key}]`,
+      entryStoreKind(entry),
+      refined,
+      options,
+    )
+  }
+
   const orderedEntries = verificationOrder(entriesToVerify)
   const traces: LocateTrace[] = []
   const failures: VerificationFailure[] = []
@@ -484,7 +500,6 @@ export async function verifyManifest(
 
     // --- locate + membership: non-DB stores own both via verify. ----
     const storeKind = entryStoreKind(entry)
-    assertTestWindowIfNeeded(`${resolved.address}[${entry.key}]`, storeKind, resolved.row, options)
     if (storeKind !== DB_STORE_KIND) {
       if (resolved.hasUnboundStoreAssigned) {
         failures.push(
@@ -606,11 +621,6 @@ export async function verifyManifest(
       scopeGroup.push({ entry: candidate, resolved: candidateResolved })
     }
 
-    // Lookahead rows skip the per-iteration check above; check every batched
-    // row before the scope query so the outcome does not depend on order.
-    for (const { entry: batched, resolved: r } of scopeGroup) {
-      assertTestWindowIfNeeded(`${r.address}[${batched.key}]`, DB_STORE_KIND, r.row, options)
-    }
     const scopedRows: DbScopedExpectedRow[] = scopeGroup.map(({ resolved: r }) => ({
       ...r.row,
       scope: r.scope,
