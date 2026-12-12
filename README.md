@@ -152,6 +152,14 @@ if (!verification.passed) throw new Error(verification.details)
 // verification.observations feeds the next step's verifyManifest as its precondition.
 ```
 
+`testWindow` is needed only when the verified state judges values by time:
+`rule.timestamp()` cells it declares itself, or test-window stores such as
+MailPit. Without such expectations it can be omitted
+(`verifyManifest(definition, precondition, {})`). If one of them needs the
+window and it is missing, verification throws and names the cell or store.
+Timestamps inherited from earlier states compare against their observed values
+and never need it.
+
 The result is discriminated on `passed`: after `if (!verification.passed)`,
 `verification.failures` (structured `VerificationFailure`s with `path`,
 `message`, `kind`, `expected`, `actual`) and `verification.details` (the same
@@ -273,6 +281,8 @@ A mismatch is reported per cell, e.g.
 Columns declared by the state being verified are compared by their rule; columns
 inherited from earlier states compare against the values observed at setup
 (so `row.columns.id` above is the concrete id when verifying `delivery.sent`).
+`options.testWindow` may be undefined; a store that locates resources by time
+should throw a descriptive error when it needs the window and it is missing.
 Optional `verificationScope: "test-window"` limits re-verification to the
 state that declares the entry, and optional `validate(entry)` rejects invalid
 entries at definition time.

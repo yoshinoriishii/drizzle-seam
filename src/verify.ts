@@ -27,6 +27,7 @@ import {
   type DeferredRefMarker,
   type Expectation,
   type ExpectedRow,
+  type ManifestCell,
   type RefMarker,
 } from "./types.js"
 import { prepareEntriesForVerification } from "./normalize.js"
@@ -42,7 +43,12 @@ import {
   dbVerifyDeferredColumns,
   type DbScopedExpectedRow,
 } from "./stores/db-store.js"
-import { collectManifestRefKeys, mapManifestCell, type ManifestCellPath } from "./cell-walk.js"
+import {
+  collectManifestRefKeys,
+  mapManifestCell,
+  visitManifestCell,
+  type ManifestCellPath,
+} from "./cell-walk.js"
 import {
   dbEntryIdentity,
   isConcretePk,
@@ -126,6 +132,41 @@ function isRefMarker(value: unknown): value is RefMarker {
     isManifestMarker(value as ManifestMarker) &&
     (value as ManifestMarker).kind === "ref"
   )
+}
+
+/**
+ * A missing test window is a configuration error. It is checked before any
+ * reference resolution or lookup, so the outcome never depends on live state.
+ * Callers pass cells after inheritance refinement: inherited timestamps are
+ * already collapsed to their observed values and do not count.
+ */
+function assertTestWindowIfNeeded(
+  label: string,
+  storeKind: string,
+  columns: Record<string, unknown>,
+  options: VerificationOptions,
+): void {
+  if (options.testWindow) return
+  if (getStore(storeKind).verificationScope === "test-window") {
+    throw new Error(
+      `[seam] ${label}: the ${storeKind} store locates resources by the test window; pass options.testWindow to verifyManifest`,
+    )
+  }
+  for (const [column, cell] of Object.entries(columns)) {
+    visitManifestCell(cell as ManifestCell, (child, path) => {
+      if (
+        child !== null &&
+        typeof child === "object" &&
+        !Array.isArray(child) &&
+        isManifestMarker(child as ManifestMarker) &&
+        (child as ManifestMarker).kind === "generated_timestamp"
+      ) {
+        throw new Error(
+          `[seam] ${[`${label}.${column}`, ...path].join(".")}: rule.timestamp() needs a test window; pass options.testWindow to verifyManifest`,
+        )
+      }
+    })
+  }
 }
 
 function isDeferredRefMarker(value: unknown): value is DeferredRefMarker {
@@ -357,6 +398,8 @@ export async function verifyExpectation(
     if (!Array.isArray(rows)) continue
 
     const { store: storeKind, address } = parseGroupKey(groupKey)
+    for (const row of rows)
+      assertTestWindowIfNeeded(`${groupKey}[${row.key}]`, storeKind, row.columns, options)
     const store = getStore(storeKind)
     const result = await store.verify(address, rows, options)
     failures.push(...result.failures)
@@ -409,6 +452,22 @@ export async function verifyManifest(
       const store = getStore(entryStoreKind(entry))
       return store.verificationScope !== "test-window" || deltaKeys.has(entry.key)
     })
+  }
+
+  // Before any resolution or lookup: refinement alone decides which timestamp
+  // rules survive. An entry's observations do not change until it is verified,
+  // so this matches what the loop below would see.
+  for (const entry of entriesToVerify) {
+    const refined: Record<string, unknown> = {}
+    for (const [column, value] of Object.entries(entry.columns)) {
+      refined[column] = refineCell(definition, observations, entry.key, column, value)
+    }
+    assertTestWindowIfNeeded(
+      `${entryGroupKey(entry)}[${entry.key}]`,
+      entryStoreKind(entry),
+      refined,
+      options,
+    )
   }
 
   const orderedEntries = verificationOrder(entriesToVerify)
