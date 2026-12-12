@@ -17,10 +17,10 @@ importers:
         version: 25.9.12
       drizzle-orm:
         specifier: ^0.45.2
-        version: 0.45.4(mysql2@3.26.1(@types/node@25.9.12))
+        version: 0.45.4(mysql2@3.26.6(@types/node@25.9.12))
       mysql2:
-        specifier: ^3.16.1
-        version: 3.26.1(@types/node@25.9.12)
+        specifier: ^3.26.6
+        version: 3.26.6(@types/node@25.9.12)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -522,8 +522,8 @@ packages:
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
-  mysql2@3.26.1:
-    resolution: {integrity: sha512-oaKGziozCVXn3/UQyGIvtSqdWyjbPx04+7/p9QAWOmPkUVSirQpzYaiT6stQys2dOeakrHvM4q46YUXpmUkt8w==}
+  mysql2@3.26.6:
+    resolution: {integrity: sha512-Yspjv8EiJ/L5e7F4I/bOGyMBr46WMRlEwouEBQPmZmGoYVwbAPLcgJC8ebULQ9kmTguLoB9YwKWGCTfJeDPg7g==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -843,9 +843,9 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  drizzle-orm@0.45.4(mysql2@3.26.1(@types/node@25.9.12)):
+  drizzle-orm@0.45.4(mysql2@3.26.6(@types/node@25.9.12)):
     optionalDependencies:
-      mysql2: 3.26.1(@types/node@25.9.12)
+      mysql2: 3.26.6(@types/node@25.9.12)
 
   es-module-lexer@2.3.2: {}
 
@@ -929,7 +929,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  mysql2@3.26.1(@types/node@25.9.12):
+  mysql2@3.26.6(@types/node@25.9.12):
     dependencies:
       '@types/node': 25.9.12
       aws-ssl-profiles: 1.1.2
