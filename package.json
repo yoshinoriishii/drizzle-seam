@@ -1,6 +1,6 @@
 {
   "name": "drizzle-seam",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Stitch independent test scenarios together with verifiable state contracts.",
   "type": "module",
   "license": "MIT",
