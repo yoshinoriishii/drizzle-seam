@@ -606,6 +606,11 @@ export async function verifyManifest(
       scopeGroup.push({ entry: candidate, resolved: candidateResolved })
     }
 
+    // Lookahead rows skip the per-iteration check above; check every batched
+    // row before the scope query so the outcome does not depend on order.
+    for (const { entry: batched, resolved: r } of scopeGroup) {
+      assertTestWindowIfNeeded(`${r.address}[${batched.key}]`, DB_STORE_KIND, r.row, options)
+    }
     const scopedRows: DbScopedExpectedRow[] = scopeGroup.map(({ resolved: r }) => ({
       ...r.row,
       scope: r.scope,

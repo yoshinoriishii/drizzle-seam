@@ -17,6 +17,31 @@ const mocks = vi.hoisted(() => {
     execute: vi.fn(),
     metas: new Map([
       [
+        "tw_parents",
+        {
+          database: "primary" as const,
+          tableName: "tw_parents",
+          primaryKey: "id",
+          columns: new Map([column("id", { auto: true })].map((value) => [value.name, value])),
+        },
+      ],
+      [
+        "tw_children",
+        {
+          database: "primary" as const,
+          tableName: "tw_children",
+          primaryKey: "id",
+          columns: new Map(
+            [
+              column("id", { auto: true }),
+              column("parent_id"),
+              column("label"),
+              column("stamped_at", { dataType: "datetime" }),
+            ].map((value) => [value.name, value]),
+          ),
+        },
+      ],
+      [
         "tw_rows",
         {
           database: "primary" as const,
@@ -103,6 +128,35 @@ describe("optional testWindow", () => {
       /tw_rows\[row\]\.stamped_at: rule\.timestamp\(\) needs a test window/,
     )
     expect(mocks.execute).not.toHaveBeenCalled()
+  })
+
+  test("is required by any row of a relation-scope batch, regardless of order", async () => {
+    mocks.execute.mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM `tw_parents`")) return [[{ id: 7 }], []]
+      return [[], []]
+    })
+    const manifest = defineManifest((m) =>
+      m
+        .dbTable("parent", "primary", "tw_parents", { id: 7 })
+        .dbTable("first", "primary", "tw_children", ({ ref }) => ({
+          id: rule.autoIncrement(),
+          parent_id: ref("parent", "id"),
+          label: "first",
+        }))
+        .dbTable("second", "primary", "tw_children", ({ ref }) => ({
+          id: rule.autoIncrement(),
+          parent_id: ref("parent", "id"),
+          label: "second",
+          stamped_at: rule.timestamp(),
+        })),
+    )
+
+    await expect(verifyManifest(manifest, [], {})).rejects.toThrow(
+      /tw_children\[second\]\.stamped_at: rule\.timestamp\(\) needs a test window/,
+    )
+    expect(mocks.execute.mock.calls.some(([sql]) => String(sql).includes("tw_children"))).toBe(
+      false,
+    )
   })
 
   test("is required by a test-window store before any lookup", async () => {
